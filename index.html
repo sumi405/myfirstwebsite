@@ -23,5 +23,39 @@
   <button id="aiSendBtn" style="padding: 8px 14px; margin-left: 6px;">Ask AI</button>
   <pre id="aiOutput" style="white-space: pre-wrap; text-align: left; margin-top: 14px;"></pre>
 </div>
+  <script type="module">
+  import { pipeline } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2';
+
+  let generator = null;
+  const statusEl = document.getElementById('aiStatus');
+  const promptEl = document.getElementById('aiPrompt');
+  const sendBtn = document.getElementById('aiSendBtn');
+  const outputEl = document.getElementById('aiOutput');
+
+  sendBtn.addEventListener('click', async () => {
+    const prompt = promptEl.value.trim();
+    if (!prompt) return;
+
+    sendBtn.disabled = true;
+    outputEl.textContent = '';
+
+    try {
+      if (!generator) {
+        statusEl.textContent = 'Downloading model to browser cache (first time only)...';
+        generator = await pipeline('text-generation', 'HuggingFaceTB/SmolLM2-135M-Instruct');
+      }
+
+      statusEl.textContent = 'Generating response...';
+      const result = await generator(prompt, { max_new_tokens: 80 });
+      outputEl.textContent = result[0].generated_text;
+      statusEl.textContent = 'Model cached in browser.';
+    } catch (err) {
+      statusEl.textContent = 'Error loading or running model.';
+      outputEl.textContent = err.message;
+    } finally {
+      sendBtn.disabled = false;
+    }
+  });
+</script>
 </body>
 </html>
